@@ -20,6 +20,7 @@ OTHER_MENU:=Other modules
 define KernelPackage/bootconfig
   SUBMENU:=$(OTHER_MENU)
   TITLE:=Bootconfig partition for failsafe
+  DEPENDS+=@TARGET_ipq95xx||TARGET_ipq53xx
   KCONFIG:=CONFIG_BOOTCONFIG_PARTITION
   FILES:=$(LINUX_DIR)/drivers/platform/msm/bootconfig.ko@lt4.4 \
 	$(LINUX_DIR)/drivers/platform/ipq/bootconfig.ko@ge4.4
@@ -188,7 +189,7 @@ $(eval $(call KernelPackage,crypto-qcrypto))
 define KernelPackage/crypto-qce
   TITLE:=QTI Crypto Engine (QCE)
   KCONFIG:= \
-	CONFIG_CRYPTO_DEV_QCE=y \
+	CONFIG_CRYPTO_DEV_QCE \
 	CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL=y@ge5.4 \
 	CONFIG_CRYPTO_DEV_QCE_SKCIPHER=y \
 	CONFIG_CRYPTO_DEV_QCE_AEAD=y \
@@ -197,7 +198,11 @@ define KernelPackage/crypto-qce
 	CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN=0@ge5.4 \
 	CONFIG_CRYPTO_DEV_QCE_ENABLE_AEAD=n \
 	CONFIG_CRYPTO_DEV_QCE_SHA=y
-  DEPENDS:=@TARGET_ipq807x||TARGET_ipq_ipq807x||TARGET_ipq_ipq807x_64||TARGET_ipq60xx||TARGET_ipq_ipq60xx||TARGET_ipq_ipq60xx_64||TARGET_ipq_ipq50xx||TARGET_ipq_ipq50xx_64||TARGET_ipq95xx||TARGET_ipq50xx||TARGET_ipq53xx +kmod-crypto-manager +LINUX_4_4:kmod-crypto-aes-internal +kmod-crypto-hash +LINUX_4_4:kmod-crypto-des +kmod-crypto-authenc
+  FILES:= \
+	$(LINUX_DIR)/drivers/crypto/qce/qcrypto.ko
+  AUTOLOAD:=$(call AutoLoad,09,qcrypto)
+  DEPENDS:=@TARGET_ipq807x||TARGET_ipq_ipq807x||TARGET_ipq_ipq807x_64||TARGET_ipq60xx||TARGET_ipq_ipq60xx||TARGET_ipq_ipq60xx_64||TARGET_ipq_ipq50xx||TARGET_ipq_ipq50xx_64||TARGET_ipq95xx||TARGET_ipq50xx +kmod-crypto-manager +LINUX_4_4:kmod-crypto-aes-internal +kmod-crypto-hash +LINUX_4_4:kmod-crypto-des +kmod-crypto-authenc
+  $(call AddPlatformDepends/crypto)
 endef
 
 $(eval $(call KernelPackage,crypto-qce))
@@ -386,10 +391,11 @@ $(eval $(call KernelPackage,usb-f_ss_lb))
 
 define KernelPackage/usb-phy-ipq807x
   TITLE:=DWC3 USB QTI PHY drivers for IPQ807x based targets
-  DEPENDS:=@TARGET_ipq||TARGET_ipq807x||TARGET_ipq95xx||TARGET_ipq60xx
+  DEPENDS:=@TARGET_ipq||TARGET_ipq807x||TARGET_ipq95xx||TARGET_ipq60xx||TARGET_ipq54xx
   KCONFIG:= \
 	CONFIG_PHY_QCOM_QUSB2 \
 	CONFIG_PHY_QCOM_QMP=y \
+	CONFIG_PHY_QCOM_QMP_USB=y \
 	CONFIG_USB_QCOM_QUSB_PHY \
 	CONFIG_USB_QCOM_QMP_PHY
   FILES:= \
@@ -408,7 +414,7 @@ $(eval $(call KernelPackage,usb-phy-ipq807x))
 
 define KernelPackage/usb-dwc3-internal
   TITLE:=DWC3 USB controller driver
-  DEPENDS:=+USB_GADGET_SUPPORT:kmod-usb-gadget +(LINUX_6_6&&USB_GADGET_SUPPORT):kmod-usb-roles
+  DEPENDS:=+USB_GADGET_SUPPORT:kmod-usb-gadget +USB_GADGET_SUPPORT:kmod-usb-roles
   KCONFIG:= \
 	CONFIG_USB_DWC3 \
 	CONFIG_USB_DWC3_HOST=n \
@@ -431,7 +437,7 @@ $(eval $(call KernelPackage,usb-dwc3-internal))
 
 define KernelPackage/usb-dwc3-qcom-internal
   TITLE:=DWC3 QTI USB driver
-  DEPENDS:=@!LINUX_4_14 @(TARGET_ipq40xx||TARGET_ipq806x||TARGET_ipq807x||TARGET_ipq60xx||TARGET_ipq95xx||TARGET_ipq50xx||TARGET_ipq53xx) +kmod-usb-dwc3-internal
+  DEPENDS:=@!LINUX_4_14 @(TARGET_ipq40xx||TARGET_ipq806x||TARGET_ipq807x||TARGET_ipq60xx||TARGET_ipq95xx||TARGET_ipq50xx||TARGET_ipq53xx||TARGET_ipq54xx) +kmod-usb-dwc3-internal
   KCONFIG:= CONFIG_USB_DWC3_QCOM
   FILES:= $(LINUX_DIR)/drivers/usb/dwc3/dwc3-qcom.ko
   AUTOLOAD:=$(call AutoLoad,83,dwc3-qcom)
@@ -505,7 +511,7 @@ $(eval $(call KernelPackage,leds-tlc591xx))
 define KernelPackage/mhitest_mod
   SUBMENU:=$(OTHER_MENU)
   TITLE:=MHI Test Module for qcn9000.
-  DEPENDS+=@TARGET_ipq_ipq807x||TARGET_ipq_ipq807x_64||TARGET_ipq50xx||TARGET_ipq807x||TARGET_ipq60xx||TARGET_ipq_ipq60xx||TARGET_ipq_ipq60xx_64||TARGET_ipq_ipq50xx||TARGET_ipq_ipq50xx_64||TARGET_ipq95xx||TARGET_ipq53xx
+  DEPENDS+=@TARGET_ipq_ipq807x||TARGET_ipq_ipq807x_64||TARGET_ipq50xx||TARGET_ipq807x||TARGET_ipq60xx||TARGET_ipq_ipq60xx||TARGET_ipq_ipq60xx_64||TARGET_ipq_ipq50xx||TARGET_ipq_ipq50xx_64||TARGET_ipq95xx||TARGET_ipq53xx||TARGET_ipq54xx
   KCONFIG:=CONFIG_MHI_BUS_TEST
   FILES:=$(LINUX_DIR)/drivers/bus/mhi/test/mhitest_mod.ko
 endef
@@ -591,7 +597,7 @@ $(eval $(call KernelPackage,clk-test))
 define KernelPackage/qmi_sample_client
   SUBMENU:=$(OTHER_MENU)
   TITLE:= Sample qmi test application.
-  DEPENDS+=@TARGET_ipq807x||TARGET_ipq_ipq807x||TARGET_ipq_ipq807x_64||TARGET_ipq60xx||TARGET_ipq_ipq60xx||TARGET_ipq_ipq60xx_64||TARGET_ipq50xx||TARGET_ipq_ipq50xx||TARGET_ipq_ipq50xx_64||TARGET_ipq95xx||TARGET_ipq53xx
+  DEPENDS+=@TARGET_ipq807x||TARGET_ipq_ipq807x||TARGET_ipq_ipq807x_64||TARGET_ipq60xx||TARGET_ipq_ipq60xx||TARGET_ipq_ipq60xx_64||TARGET_ipq50xx||TARGET_ipq_ipq50xx||TARGET_ipq_ipq50xx_64||TARGET_ipq95xx||TARGET_ipq53xx||TARGET_ipq54xx
 
   KCONFIG:= \
 	  CONFIG_SAMPLE_QMI_CLIENT
@@ -699,18 +705,16 @@ endef
 
 $(eval $(call KernelPackage,usb-phy-ipq5018))
 
-define KernelPackage/coresight-stream-sock
-  TITLE:=Add Coresight network stream module
-  KCONFIG:=CONFIG_CORESIGHT_STREAM
-  DEPENDS:=\
-	+kmod-udptunnel4 \
-	+IPV6:kmod-udptunnel6
-  FILES:=$(LINUX_DIR)/drivers/hwtracing/coresight/coresight-stream.ko
+define KernelPackage/llcc_perfmon
+  SUBMENU:=$(OTHER_MENU)
+  TITLE:=LLCC Perfmon Driver
+  DEPENDS+=@TARGET_ipq54xx
+  KCONFIG:=CONFIG_QCOM_LLCC_PERFMON
+  FILES:=$(LINUX_DIR)/drivers/soc/qcom/llcc_perfmon.ko
 endef
 
-define KernelPackage/coresight-stream-sock/description
-  Add Coresight network stream module
+define KernelPackage/llcc_perfmon/description
+  LLCC Perfmonance driver support
 endef
 
-$(eval $(call KernelPackage,coresight-stream-sock))
-
+$(eval $(call KernelPackage,llcc_perfmon))
